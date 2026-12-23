@@ -1,0 +1,46 @@
+import {update,act,archive,digest} from './vault.mjs';
+const $=id=>document.getElementById(id),output=location.pathname.includes('output-manager');
+const status=text=>$('status').textContent=text;
+const run=fn=>async()=>{try{await fn()}catch(e){status(e.message)}};
+function save(name,blob){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+const actions={draft:['approve'],approved:['issue','cancel'],issued:['issue','cancel'],cancelled:['purge'],queued:['dispatch','fail','cancel'],failed:['retry','cancel'],sent:['confirm']};
+const names={approve:'Approve',issue:'Queue output',cancel:'Cancel',purge:'Purge after retention',dispatch:'Simulate send',fail:'Simulate failure',retry:'Retry',confirm:'Confirm receipt'};
+async function show(){
+ const rows=await update(),query=$('search').value.toLowerCase();
+ $('list').replaceChildren();
+ for(const row of rows){
+  if(!!row.parent!==output||($('state').value&&row.state!==$('state').value))continue;
+  const parent=output?rows.find(r=>r.id===row.parent):row;
+  const {file,body,...metadata}=parent;
+  if(![file?.name,body,JSON.stringify(metadata),output?JSON.stringify(row):''].join(' ').toLowerCase().includes(query))continue;
+  const card=document.createElement('article');
+  function add(tag,text){const el=document.createElement(tag);el.textContent=text;card.append(el);return el}
+  add('small',row.state.toUpperCase()+' · '+row.events.at(-1)[0]);
+  add('h2',row.number+' · Revision '+row.rev);
+  add('p',(file?.name||'Removed')+' · '+(output?'To '+row.destination:'Retain through '+new Date(row.until).toISOString().slice(0,10)));
+  if(output)add('pre','Subject: '+row.number+'\nPlease find the document attached.\nAttempts: '+row.events.filter(e=>['dispatch','fail'].includes(e[2])).length+(row.receipt?'\nSimulated receipt: '+row.receipt:''));
+  else if(row.notes)add('p',row.notes);
+  const detail=add('details','');detail.append(add('summary','History and checksum'),add('pre',row.hash+'\n'+row.events.map(e=>e.join(' · ')).join('\n')));
+  function button(label,fn){add('button',label).onclick=run(fn)}
+  if(file)button('Download',async()=>{if(await digest(file)!==row.hash)throw Error('Checksum mismatch');save(file.name,file)});
+  button('Export audit',()=>save('audit.json',new Blob([JSON.stringify({revision:metadata,jobs:rows.filter(r=>r.parent===parent.id)},null,2)])));
+  for(const action of actions[row.state]||[]){
+   if(output&&action==='purge')continue;
+   button(names[action],async()=>{
+    if(['cancel','purge'].includes(action)&&!confirm(names[action]+' '+row.number+'?'))return;
+    await act({...row,file},$('actor').value,action,$('destination')?.value);
+    await show();
+   });
+  }
+  $('list').append(card);
+ }
+ status($('list').childElementCount+' records');
+}
+$('refresh').onclick=$('state').onchange=$('search').oninput=run(show);
+if(!output)$('store').onclick=run(async()=>{
+ const file=$('file').files[0];
+ await archive(file,$('number').value,$('actor').value,$('notes').value,Number($('days').value));await show();
+});
+window.addEventListener('focus',run(show));run(show)();
