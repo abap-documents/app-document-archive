@@ -30,6 +30,8 @@ export function update(fn){
 }
 export async function archive(file,number,actor='Studio',notes='',days=30){
  if(!file?.size||file.size>65000000||!number.trim()||!actor.trim()||!Number.isInteger(days)||days<1||days>3650)throw Error('Check document, actor and retention (1–3650 days, 65 MB maximum)');
+ // The ID is the key of the revision chain: "INV-1 " is the document INV-1.
+ number=number.trim();
  const hash=await digest(file);
  const body=/\.(txt|csv|json|xml|md)$/i.test(file.name)&&file.size<200000?await file.text():'';
  return update(rows=>{
@@ -39,7 +41,8 @@ export async function archive(file,number,actor='Studio',notes='',days=30){
  });
 }
 export async function act(record,actor,action,destination){
- if(!actor.trim()||await digest(record.file)!==record.hash)throw Error('Actor required or file changed');
+ // A job of a purged revision has no file left to check; its receipt can still be confirmed.
+ if(!actor.trim()||record.file&&await digest(record.file)!==record.hash)throw Error('Actor required or file changed');
  return update(rows=>{
   const item=rows.find(r=>r.id===record.id);
   if(!item||item.hash!==record.hash||item.state!==record.state||item.events.length!==record.events.length)throw Error('Stale record. Refresh first.');
