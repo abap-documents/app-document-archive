@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- A missing actor and a file that does not match its checksum are reported separately. Both showed "Actor required or file changed".
+- A simulated destination is stored without the spaces around it.
+
 ## 0.2.0
 
 Include the Output Manager: its page is served under `output-manager/` and `zabapdoc_cl_adoc_out_ui` moves here unchanged from app-output-manager 0.1.0. Migration: remove that package before pulling this release.

@@ -42,7 +42,8 @@ export async function archive(file,number,actor='Studio',notes='',days=30){
 }
 export async function act(record,actor,action,destination){
  // A job of a purged revision has no file left to check; its receipt can still be confirmed.
- if(!actor.trim()||record.file&&await digest(record.file)!==record.hash)throw Error('Actor required or file changed');
+ if(!actor.trim())throw Error('Enter an actor');
+ if(record.file&&await digest(record.file)!==record.hash)throw Error('The file does not match its checksum');
  return update(rows=>{
   const item=rows.find(r=>r.id===record.id);
   if(!item||item.hash!==record.hash||item.state!==record.state||item.events.length!==record.events.length)throw Error('Stale record. Refresh first.');
@@ -53,7 +54,8 @@ export async function act(record,actor,action,destination){
   }else item.state=transition(item.state,action);
   item.events.push(event);
   if(action==='issue'){
-   if(!destination?.trim())throw Error('Enter a simulated destination');
+   destination=destination?.trim();
+   if(!destination)throw Error('Enter a simulated destination');
    rows.unshift({id:crypto.randomUUID(),parent:item.id,number:item.number,rev:item.rev,hash:item.hash,destination,state:'queued',events:[event]});
   }
   if(action==='cancel'&&!item.parent)for(const job of rows.filter(j=>j.parent===item.id&&['queued','failed'].includes(j.state))){
