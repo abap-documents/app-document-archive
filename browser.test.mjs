@@ -60,3 +60,44 @@ test('the receipt of a sent output can be confirmed after the archived file was 
  assert.equal((await job()).state,'confirmed');
  assert.match((await job()).receipt,/^[0-9a-f-]{36}$/);
 });
+
+test('a rejected action names its reason and changes nothing',async()=>{
+ stored=undefined;
+ await archive(file('one'),'INV-3');
+ const revision=()=>find(r=>!r.parent);
+ const draft=await revision();
+ const rejected=async(record,actor,action,message,destination)=>{
+  const before=JSON.stringify(stored);
+  await assert.rejects(act(record,actor,action,destination),{message});
+  assert.equal(JSON.stringify(stored),before);
+ };
+ await rejected(draft,' ','approve','Enter an actor');
+ await rejected({...draft,file:file('other')},'Demo','approve','The file does not match its checksum');
+ await rejected(draft,'Demo','issue','Action no longer available','recipient@example.invalid');
+ await act(draft,'Demo','approve');
+ await rejected(draft,'Demo','approve','Stale record. Refresh first.');
+ await rejected(await revision(),'Demo','issue','Enter a simulated destination',' ');
+ await rejected(await revision(),'Demo','purge','Cancel first and wait until retention expires');
+ await act(await revision(),'Demo','cancel');
+ await rejected(await revision(),'Demo','purge','Cancel first and wait until retention expires');
+});
+
+test('cancelling a revision cancels its open jobs only, and a destination is stored without spaces',async()=>{
+ stored=undefined;
+ await archive(file('one'),'INV-4');
+ const revision=()=>find(r=>!r.parent),job=to=>find(r=>r.parent&&r.destination===to);
+ await act(await revision(),'Demo','approve');
+ for(const to of ['a@example.invalid',' b@example.invalid ','c@example.invalid'])await act(await revision(),'Demo','issue',to);
+ await act(await job('a@example.invalid'),'Demo','dispatch');
+ await act(await job('b@example.invalid'),'Demo','fail');
+ await act(await revision(),'Demo','cancel');
+ assert.deepEqual(await Promise.all(['a','b','c'].map(async n=>(await job(n+'@example.invalid')).state)),['sent','cancelled','cancelled']);
+});
+
+test('a document outside the limits is not stored',async()=>{
+ stored=undefined;
+ const message=/^Check document, actor and retention/;
+ for(const args of [[undefined,'INV-5'],[file(''),'INV-5'],[file('one'),' '],[file('one'),'INV-5',' '],...[0,3651,1.5,NaN].map(days=>[file('one'),'INV-5','Demo','',days])])
+  await assert.rejects(archive(...args),{message});
+ assert.equal(stored,undefined);
+});
