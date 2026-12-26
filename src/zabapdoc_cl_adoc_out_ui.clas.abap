@@ -16,11 +16,17 @@ CLASS zabapdoc_cl_adoc_out_ui IMPLEMENTATION.
   METHOD allowed.
     CASE state.
       WHEN 'queued'.
-        result = xsdbool( action = 'dispatch' OR action = 'cancel' ).
+        DATA temp1 TYPE xsdboolean.
+        temp1 = boolc( action = 'dispatch' OR action = 'cancel' ).
+        result = temp1.
       WHEN 'failed'.
-        result = xsdbool( action = 'retry' OR action = 'cancel' ).
+        DATA temp2 TYPE xsdboolean.
+        temp2 = boolc( action = 'retry' OR action = 'cancel' ).
+        result = temp2.
       WHEN 'sent'.
-        result = xsdbool( action = 'confirm' ).
+        DATA temp3 TYPE xsdboolean.
+        temp3 = boolc( action = 'confirm' ).
+        result = temp3.
     ENDCASE.
   ENDMETHOD.
 ENDCLASS.
