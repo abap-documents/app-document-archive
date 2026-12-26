@@ -1,6 +1,6 @@
 {
   "name": "app-document-archive",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browse, approve, audit and export local document revisions, and monitor their output jobs",
   "license": "MIT",
   "repository": {
