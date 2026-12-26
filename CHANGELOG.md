@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1
+
+- An opened history stays open, and the keyboard stays in the record it was used in. Every action, and every return to the browser window, drew the list anew: histories closed, the focus went back to the top of the page, and the first click after a change of window could be lost.
+- The content of both pages lies in a main area for screen readers.
+
 ## 0.2.0
 
 - A missing actor and a file that does not match its checksum are reported separately. Both showed "Actor required or file changed".
