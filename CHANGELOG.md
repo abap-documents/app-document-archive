@@ -3,6 +3,10 @@
 ## 0.2.1
 
 - An opened history stays open, and the keyboard stays in the record it was used in. Every action, and every return to the browser window, drew the list anew: histories closed, the focus went back to the top of the page, and the first click after a change of window could be lost.
+- The search looks at the content of the records only. Words such as "notes", "state" or "file" found every record, because the names of the stored fields were searched too, and so did parts of internal IDs.
+- A full browser storage is named as that, with what to do.
+- The retention shows the time from which a cancelled revision can be purged. "Retain through" and a date promised the whole day.
+- `page.test.mjs` checks both pages in Chromium.
 - The content of both pages lies in a main area for screen readers.
 
 ## 0.2.0

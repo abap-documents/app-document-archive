@@ -9,8 +9,11 @@ export function transition(state,action){
 export async function digest(file){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');
 }
+// The browser names a full storage in its own words, or not at all.
+const reason=error=>error?.name==='QuotaExceededError'?Error('The storage of this browser is full. Download what you need and purge or clear old records.'):error;
 export function update(fn){
- return new Promise((resolve,reject)=>{
+ return new Promise((resolve,fail)=>{
+  const reject=error=>fail(reason(error));
   const req=indexedDB.open('adoc.vault.1',1);
   req.onupgradeneeded=()=>req.result.createObjectStore('records');
   req.onerror=()=>reject(req.error);

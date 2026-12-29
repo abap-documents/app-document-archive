@@ -22,12 +22,13 @@ async function show(quiet){
   if(!!row.parent!==output||($('state').value&&row.state!==$('state').value))continue;
   const parent=output?rows.find(r=>r.id===row.parent):row;
   const {file,body,...metadata}=parent;
-  if(![file?.name,body,JSON.stringify(metadata),output?JSON.stringify(row):''].join(' ').toLowerCase().includes(query))continue;
+  // what the record holds, not the names of its fields and its internal IDs
+  if(![file?.name,body,...[parent,row].flatMap(r=>[r.number,r.notes,r.state,r.hash,r.destination,r.receipt,...r.events.flat()])].join(' ').toLowerCase().includes(query))continue;
   const card=document.createElement('article');card.dataset.id=row.id;
   function add(tag,text){const el=document.createElement(tag);el.textContent=text;card.append(el);return el}
   add('small',row.state.toUpperCase()+' · '+row.events.at(-1)[0]);
   add('h2',row.number+' · Revision '+row.rev);
-  add('p',(file?.name||'Removed')+' · '+(output?'To '+row.destination:'Retain through '+new Date(row.until).toISOString().slice(0,10)));
+  add('p',(file?.name||'Removed')+' · '+(output?'To '+row.destination:'Retain until '+new Date(row.until).toISOString().slice(0,16).replace('T',' ')+' UTC'));
   if(output)add('pre','Subject: '+row.number+'\nPlease find the document attached.\nAttempts: '+row.events.filter(e=>['dispatch','fail'].includes(e[2])).length+(row.receipt?'\nSimulated receipt: '+row.receipt:''));
   else if(row.notes)add('p',row.notes);
   const detail=add('details','');detail.open=opened.has(row.id);detail.append(add('summary','History and checksum'),add('pre',row.hash+'\n'+row.events.map(e=>e.join(' · ')).join('\n')));
